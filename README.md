@@ -1,8 +1,9 @@
 # Assistant Core Character
 
-A voice-first 3D character for the web. The visitor presses once and talks; the
-plug mascot listens, answers with a lip-synced mouth, changes expression, looks
-around, and can be interrupted at any time. No push-to-talk. Vietnamese first,
+A voice-first 3D character for the web. The visitor presses once and talks;
+Mochi, a small plush spirit with long ears and a sprout, listens, answers with a
+lip-synced mouth, changes expression, looks around, and can be interrupted at
+any time. No push-to-talk. Vietnamese first,
 English on par.
 
 It runs on the public [Voice API](https://docs.assistantcore.com/en/developers/voice-api)
@@ -79,10 +80,16 @@ browser                                   broker (server/)              Assistan
   frame gets LPC formants (F1/F2), voicing, and high-frequency energy, mapped to
   mouth openness, spread, and teeth with speaker adaptation, then sampled at the
   moment the audio is heard.
-- **Character** (`src/character/`): a procedural three.js mascot. The face is a
-  shader (eyes, lids, brows, mouth, blush), so it scales without textures. The
-  behavior layer adds blinks, saccades, gaze toward the pointer, gaze aversion
-  while thinking, nods on stressed syllables, and spring-driven idle motion.
+- **Character** (`src/character/`): a procedural three.js creature, no assets.
+  The face is painted by a shader in angular coordinates on the head (eyes with
+  iris gradient, glints and a bumped glass dome, lids, lashes, brows, nose,
+  mouth, blush, tears), so it stays crisp at any size. Fur uses wrapped diffuse
+  with a warm subsurface tint, sheen, fresnel fuzz and a fine grain. Ears curl
+  along their length and, like the arms and sprout, run on springs for
+  follow-through. The behavior layer adds blinks, saccades, gaze toward the
+  pointer, gaze aversion while thinking, nods and paw gestures on stressed
+  syllables, ear twitches, a greeting wave and a giggle when poked. The
+  backdrop, floating motes and light rig follow the light or dark theme.
 - **Emotion**: the session asks for `emotion: true`; each reply starts with
   `response.emotion`, and the face blends into one of 20 expressions. Keyword cues
   in the captions cover replies without one.

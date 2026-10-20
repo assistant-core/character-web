@@ -2,7 +2,7 @@ import type { MouthShape } from "../lipsync/mouth"
 import type { Emotion } from "../voice/protocol"
 import { EXPRESSIONS, blendExpression, type Expression } from "./expressions"
 import type { FacePose } from "./face-material"
-import type { BodyPose } from "./plug"
+import type { BodyPose } from "./creature"
 import { Spring, approach, noise, rng } from "./springs"
 
 /**
@@ -66,8 +66,14 @@ export class CharacterBehavior {
   private readonly roll = new Spring(0, 5, 0.85)
   private readonly lift = new Spring(0, 7, 0.55)
   private readonly stretch = new Spring(1, 14, 0.4)
-  private readonly prongBend = [new Spring(0, 13, 0.25), new Spring(0, 13, 0.25)]
-  private readonly prongTilt = [new Spring(0, 11, 0.3), new Spring(0, 11, 0.3)]
+  // Ears and arms are soft and lag the body: low damping, visible follow-through.
+  private readonly earSpread = [new Spring(0.32, 9, 0.28), new Spring(0.32, 9, 0.28)]
+  private readonly earBend = [new Spring(0.2, 8, 0.22), new Spring(0.2, 8, 0.22)]
+  private readonly armRaise = [new Spring(0, 10, 0.45), new Spring(0, 10, 0.45)]
+  private readonly armSwing = [new Spring(0, 9, 0.5), new Spring(0, 9, 0.5)]
+  private readonly sproutSway = new Spring(0, 11, 0.16)
+  private waveUntil = -1
+  private nextTwitch = 3
   private slowEnergy = 0
   private lastAccent = 0
   private lipActive = 0
@@ -93,18 +99,28 @@ export class CharacterBehavior {
     return this.emotion
   }
 
-  /** A short gesture: a nod to acknowledge, or a hop of excitement. */
-  cue(gesture: "nod" | "hop" | "perk"): void {
+  /** A short gesture: a nod, a hop of excitement, ears up, a wave, a giggle. */
+  cue(gesture: "nod" | "hop" | "perk" | "wave" | "giggle"): void {
     if (gesture === "nod") {
       this.pitch.kick(1.6)
-      this.prongTilt.forEach((s) => s.kick(-2.2))
+      this.earBend.forEach((s) => s.kick(2.6))
+      this.sproutSway.kick(1.5)
     } else if (gesture === "hop") {
       this.lift.kick(0.9)
       this.stretch.kick(1.6)
-      this.prongBend.forEach((s) => s.kick(3))
-    } else {
-      this.prongBend.forEach((s) => s.kick(2.4))
+      this.earSpread.forEach((s) => s.kick(2.2))
+      this.earBend.forEach((s) => s.kick(-2))
+      this.armRaise.forEach((s) => s.kick(4))
+      this.sproutSway.kick(3)
+    } else if (gesture === "perk") {
+      this.earSpread.forEach((s) => s.kick(-2.6))
       this.stretch.kick(0.8)
+    } else if (gesture === "wave") {
+      this.waveUntil = this.time + 1.7
+    } else {
+      this.setEmotion("laughing", 1.6)
+      this.cue("hop")
+      this.roll.kick(this.random() < 0.5 ? -0.8 : 0.8)
     }
   }
 
@@ -203,7 +219,9 @@ export class CharacterBehavior {
       this.pitch.kick(0.9 * accent * motion)
       this.lift.kick(0.18 * accent * motion)
       this.stretch.kick(-0.6 * accent * motion)
-      this.prongTilt.forEach((s) => s.kick(-1.4 * accent * motion))
+      this.earBend.forEach((s) => s.kick(1.6 * accent * motion))
+      // Beat gesture with one paw, alternating sides.
+      this.armRaise[this.random() < 0.5 ? 0 : 1].kick(2.4 * accent * motion)
     }
 
     if (this.state === "hearing") {
@@ -234,20 +252,56 @@ export class CharacterBehavior {
     const lift = this.lift.update(expr.lift + bob + laugh * laughWave * 0.03 * motion, dt)
     const stretch = this.stretch.update(1 + breath * 0.009 * motion + laugh * (laughWave - 0.5) * 0.035 * motion, dt)
 
-    // Prongs: expression pose plus inertia from head motion.
-    const prongs = ([0, 1] as const).map((index) => {
+    // Now and then one ear twitches, like a small animal hearing something.
+    if (t >= this.nextTwitch) {
+      const index = this.random() < 0.5 ? 0 : 1
+      this.earBend[index].kick((this.random() < 0.5 ? -1 : 1) * 3.2 * motion)
+      this.earSpread[index].kick(-1.6 * motion)
+      this.nextTwitch = t + 3.5 + this.random() * 6
+    }
+
+    // Ears: expression pose plus follow-through from head and body motion.
+    const droop = Math.max(0, -expr.ears)
+    const perk = Math.max(0, expr.ears)
+    const ears = ([0, 1] as const).map((index) => {
       const side = index === 0 ? -1 : 1
+      const spreadTarget =
+        0.3 + droop * 1.05 - perk * 0.55 - attentive * 0.07 + side * expr.earTilt * 0.5 + this.roll.velocity * 0.12 * side +
+        this.lift.velocity * 0.7 + noise(t * 0.5, 11 + index) * 0.03 * motion
       const bendTarget =
-        expr.prongs + side * expr.prongTilt + attentive * 0.05 - this.roll.velocity * 0.08 * side + this.lift.velocity * 0.5
-      const tiltTarget = -this.pitch.velocity * 0.12 + noise(t * 0.6, 7 + index) * 0.03 * motion
+        0.2 + droop * 0.55 - perk * 0.3 + (side > 0 ? expr.earTilt * 1.4 : 0) - this.pitch.velocity * 0.3 +
+        noise(t * 0.7, 13 + index) * 0.05 * motion
       return {
-        bend: this.prongBend[index].update(bendTarget, dt),
-        tilt: this.prongTilt[index].update(tiltTarget, dt),
+        spread: clamp(this.earSpread[index].update(spreadTarget, dt), -0.15, 1.5),
+        bend: clamp(this.earBend[index].update(bendTarget, dt), -0.6, 1.4),
       }
-    }) as BodyPose["prongs"]
+    }) as BodyPose["ears"]
+
+    // Arms: hang, gesture, wave.
+    const waving = t < this.waveUntil
+    const arms = ([0, 1] as const).map((index) => {
+      const side = index === 0 ? -1 : 1
+      const right = side > 0
+      // armAsym brings the right paw forward and up (to the chin, a little "hi").
+      const reach = right ? expr.armAsym : 0
+      let raiseTarget =
+        expr.arms - reach * 0.35 + breath * 0.03 * motion + energy * 0.12 * motion + laugh * laughWave * 0.25 * motion
+      let swingTarget = noise(t * 0.4, 21 + index) * 0.06 * motion + reach * 1.55
+      raiseTarget -= this.lift.velocity * 0.25
+      if (right && waving) {
+        raiseTarget = 1.5 + Math.sin(t * 12) * 0.36
+        swingTarget = 0.95
+      }
+      return {
+        raise: this.armRaise[index].update(raiseTarget, dt),
+        swing: this.armSwing[index].update(swingTarget, dt),
+      }
+    }) as BodyPose["arms"]
+
+    const sprout = this.sproutSway.update(-this.roll.value * 0.6 + noise(t * 0.45, 31) * 0.08 * motion, dt)
 
     this.glow = approach(this.glow, this.state === "thinking" ? 1 : 0, dt, 0.25)
-    const glow = this.glow * (0.55 + 0.45 * Math.sin(t * Math.PI * 2 * 1.3))
+    const glow = this.glow * (0.6 + 0.4 * Math.sin(t * Math.PI * 2 * 1.1))
 
     // --- Mouth: lip sync blended with the expression ---------------------------------
     const mouthOpen = clamp(mouth.open * lip + expr.mouthOpen * (1 - lip) + laugh * laughWave * 0.25 * (1 - lip), 0, 1)
@@ -258,6 +312,7 @@ export class CharacterBehavior {
       lidSad: expr.lidSad,
       eyeScale: expr.eyeScale + attentive * 0.03,
       gaze: [gx, gy],
+      pupil: expr.pupil * (1 + attentive * 0.06),
       mouthOpen,
       mouthSpread: clamp(mouth.spread * lip * 0.9 + expr.mouthSpread * (1 - 0.6 * lip), -1, 1),
       mouthTeeth: mouth.teeth * lip,
@@ -266,8 +321,10 @@ export class CharacterBehavior {
       brow: expr.brow,
       browTilt: expr.browTilt,
       blush: expr.blush,
+      sparkle: expr.sparkle,
+      tears: expr.tears,
     }
-    return { face, body: { yaw, pitch, roll, lift, stretch, prongs, glow } }
+    return { face, body: { yaw, pitch, roll, lift, stretch, ears, arms, sprout, glow } }
   }
 
   private enterState(state: CharacterState): void {

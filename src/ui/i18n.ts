@@ -3,6 +3,9 @@ import type { CharacterState } from "../character/behavior"
 
 export interface Strings {
   title: string
+  name: string
+  /** What the character says before the first call. */
+  greeting: string
   start: string
   end: string
   mute: string
@@ -10,6 +13,8 @@ export interface Strings {
   captionsOn: string
   captionsOff: string
   language: string
+  themeDark: string
+  themeLight: string
   hint: string
   states: Record<CharacterState, string>
   muted: string
@@ -18,22 +23,26 @@ export interface Strings {
 }
 
 const vi: Strings = {
-  title: "Trợ lý Assistant Core",
-  start: "Trò chuyện",
+  title: "Mochi",
+  name: "Mochi",
+  greeting: "Xin chào! Mình là Mochi. Mình nói chuyện với bạn nhé?",
+  start: "Trò chuyện với Mochi",
   end: "Kết thúc",
   mute: "Tắt micro",
   unmute: "Bật micro",
   captionsOn: "Hiện phụ đề",
   captionsOff: "Ẩn phụ đề",
   language: "Ngôn ngữ",
+  themeDark: "Giao diện tối",
+  themeLight: "Giao diện sáng",
   hint: "Nhấn một lần rồi cứ nói tự nhiên. Bạn có thể ngắt lời bất cứ lúc nào.",
   states: {
-    idle: "Sẵn sàng trò chuyện",
+    idle: "Đang chờ bạn",
     connecting: "Đang kết nối…",
-    listening: "Mình đang nghe",
+    listening: "Bạn nói đi, mình nghe",
     hearing: "Mình đang nghe…",
     thinking: "Để mình nghĩ chút…",
-    speaking: "Đang trả lời",
+    speaking: "Mochi đang nói",
   },
   muted: "Micro đang tắt",
   ended: "Cuộc trò chuyện đã kết thúc",
@@ -49,22 +58,26 @@ const vi: Strings = {
 }
 
 const en: Strings = {
-  title: "Assistant Core assistant",
-  start: "Talk",
+  title: "Mochi",
+  name: "Mochi",
+  greeting: "Hi there! I'm Mochi. Want to chat?",
+  start: "Talk to Mochi",
   end: "End",
   mute: "Mute microphone",
   unmute: "Unmute microphone",
   captionsOn: "Show captions",
   captionsOff: "Hide captions",
   language: "Language",
+  themeDark: "Dark theme",
+  themeLight: "Light theme",
   hint: "Press once, then just talk. Interrupt any time.",
   states: {
-    idle: "Ready to talk",
+    idle: "Waiting for you",
     connecting: "Connecting…",
-    listening: "Listening",
+    listening: "Go ahead, I'm listening",
     hearing: "Listening…",
     thinking: "Let me think…",
-    speaking: "Speaking",
+    speaking: "Mochi is talking",
   },
   muted: "Microphone is muted",
   ended: "Conversation ended",
@@ -99,6 +112,27 @@ export function initialLanguage(): Language {
 export function saveLanguage(language: Language): void {
   try {
     localStorage.setItem("assistant-character:lang", language)
+  } catch {
+    // Not persisted; the choice still applies to this visit.
+  }
+}
+
+export type ThemeChoice = "light" | "dark" | "system"
+
+export function initialTheme(): ThemeChoice {
+  try {
+    const saved = localStorage.getItem("assistant-character:theme")
+    if (saved === "light" || saved === "dark") return saved
+  } catch {
+    // Storage unavailable: follow the system.
+  }
+  return "system"
+}
+
+export function saveTheme(theme: ThemeChoice): void {
+  try {
+    if (theme === "system") localStorage.removeItem("assistant-character:theme")
+    else localStorage.setItem("assistant-character:theme", theme)
   } catch {
     // Not persisted; the choice still applies to this visit.
   }
