@@ -1,0 +1,27 @@
+{
+  "name": "assistant-character",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Realtime voice-first 3D character on the Assistant Core developer voice API",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server/index.ts --dev",
+    "build": "vite build",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.186.0",
+    "typescript": "^6.0.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
