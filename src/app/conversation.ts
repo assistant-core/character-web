@@ -9,7 +9,6 @@ import { MouthTimeline } from "../lipsync/timeline"
 import { VoiceClient, VoiceConnectError } from "../voice/client"
 import type { Emotion, ServerEvent, VoiceSessionGrant } from "../voice/protocol"
 
-export type Language = "vi" | "en"
 export type VoiceMode = "standard" | "realtime"
 export type ConversationStatus = "idle" | "connecting" | "live" | "ended"
 
@@ -39,7 +38,6 @@ export interface ConversationOptions {
   /** Same-origin broker that mints a voice session with the server-held API key. */
   sessionEndpoint: string
   mode: VoiceMode
-  language: Language
 }
 
 const OUTPUT_RATE = 24000
@@ -184,7 +182,7 @@ export class Conversation {
       response = await fetch(this.options.sessionEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: this.options.mode, language: this.options.language }),
+        body: JSON.stringify({ mode: this.options.mode }),
       })
     } catch {
       throw new SessionError("session_failed")

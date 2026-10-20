@@ -1,10 +1,10 @@
 import "./styles.css"
 
-import { Conversation, type ConversationErrorCode, type Language, type VoiceMode } from "./app/conversation"
+import { Conversation, type ConversationErrorCode, type VoiceMode } from "./app/conversation"
 import { CharacterBehavior, type BehaviorInput } from "./character/behavior"
 import { Stage, type Theme } from "./character/stage"
 import { REST_MOUTH } from "./lipsync/mouth"
-import { STRINGS, initialLanguage, initialTheme, saveLanguage, saveTheme, type ThemeChoice } from "./ui/i18n"
+import { STRINGS, initialLanguage, initialTheme, saveTheme, type ThemeChoice } from "./ui/i18n"
 
 const SESSION_ENDPOINT = "/api/session"
 
@@ -22,13 +22,12 @@ const captionUser = $("caption-user")
 const captionAssistant = $("caption-assistant")
 const captionsToggle = $<HTMLButtonElement>("captions-toggle")
 const themeToggle = $<HTMLButtonElement>("theme-toggle")
-const languageGroup = $("language")
 const topbar = $("topbar")
 const overlay = $("overlay")
 
 const params = new URLSearchParams(location.search)
 const mode: VoiceMode = params.get("mode") === "realtime" ? "realtime" : "standard"
-let language: Language = initialLanguage()
+const language = initialLanguage()
 let themeChoice: ThemeChoice = initialTheme()
 let conversation: Conversation | null = null
 let lastError: ConversationErrorCode | undefined
@@ -112,12 +111,6 @@ function render(): void {
   hint.textContent = strings.hint
   captionsToggle.setAttribute("aria-label", captionsOn ? strings.captionsOff : strings.captionsOn)
   captionsToggle.setAttribute("aria-pressed", String(captionsOn))
-  languageGroup.setAttribute("aria-label", strings.language)
-  for (const button of languageGroup.querySelectorAll<HTMLButtonElement>("button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.lang === language))
-    // The session's language is fixed once it starts.
-    button.disabled = live
-  }
   if (greeting) {
     captionUser.textContent = ""
     captionAssistant.textContent = strings.greeting
@@ -165,7 +158,7 @@ function startConversation(): void {
   captionUser.textContent = ""
   captionAssistant.textContent = ""
   conversation = new Conversation(
-    { sessionEndpoint: SESSION_ENDPOINT, mode, language },
+    { sessionEndpoint: SESSION_ENDPOINT, mode },
     {
       onStatus: (_status, error) => {
         if (error) lastError = error
@@ -208,14 +201,6 @@ muteButton.addEventListener("click", () => {
 
 captionsToggle.addEventListener("click", () => {
   captionsOn = !captionsOn
-  render()
-})
-
-languageGroup.addEventListener("click", (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-lang]")
-  if (!button || button.disabled) return
-  language = button.dataset.lang as Language
-  saveLanguage(language)
   render()
 })
 
@@ -267,6 +252,8 @@ function frame(now: number): void {
 
 render()
 requestAnimationFrame(frame)
+// Styles are applied (imported above) and the first frame is queued: show the page.
+app.hidden = false
 
 // Debug handle for local tuning: window.__character.behavior.setEmotion("laughing").
 // __character.shot("loving", { fov: 9 }) renders one still frame, even in a hidden tab.

@@ -29,8 +29,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3040. `?lang=en` starts in English, `?mode=realtime` uses
-the speech-to-speech provider (no emotion events or language override there).
+Open http://localhost:3040. The conversation uses the assistant's configured
+language; `?lang=en` only switches the interface text. `?mode=realtime` uses
+the speech-to-speech provider (no emotion events there).
 
 | Variable | Meaning |
 | :--- | :--- |

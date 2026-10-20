@@ -10,7 +10,6 @@ export interface BrokerConfig {
 
 export interface SessionRequest {
   mode: "standard" | "realtime"
-  language: "vi" | "en"
   visitorId: string
 }
 
@@ -47,11 +46,10 @@ export function readConfig(env: NodeJS.ProcessEnv): BrokerConfig {
 }
 
 /** Parse the browser's request body; anything unexpected falls back to defaults. */
-export function parseSessionBody(body: unknown): Pick<SessionRequest, "mode" | "language"> {
+export function parseSessionBody(body: unknown): Pick<SessionRequest, "mode"> {
   const value = (body && typeof body === "object" ? body : {}) as Record<string, unknown>
   return {
     mode: value.mode === "realtime" ? "realtime" : "standard",
-    language: value.language === "en" ? "en" : "vi",
   }
 }
 
@@ -71,8 +69,9 @@ export async function createVoiceSession(config: BrokerConfig, request: SessionR
       max_session_seconds: SESSION_SECONDS,
       input_audio_format: { codec: "pcm_s16le", sample_rate_hz: 16000, channels: 1 },
       output_audio_format: { codec: "pcm_s16le", sample_rate_hz: 24000, channels: 1 },
-      // Emotion events and the language override are standard-mode features.
-      ...(standard ? { emotion: true, language: request.language } : {}),
+      // Emotion events are a standard-mode feature. No language override: the
+      // session speaks and listens in the assistant's configured language.
+      ...(standard ? { emotion: true } : {}),
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })

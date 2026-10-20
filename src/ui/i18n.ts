@@ -1,4 +1,4 @@
-import type { ConversationErrorCode, Language } from "../app/conversation"
+import type { ConversationErrorCode } from "../app/conversation"
 import type { CharacterState } from "../character/behavior"
 
 export interface Strings {
@@ -12,7 +12,6 @@ export interface Strings {
   unmute: string
   captionsOn: string
   captionsOff: string
-  language: string
   themeDark: string
   themeLight: string
   hint: string
@@ -32,7 +31,6 @@ const vi: Strings = {
   unmute: "Bật micro",
   captionsOn: "Hiện phụ đề",
   captionsOff: "Ẩn phụ đề",
-  language: "Ngôn ngữ",
   themeDark: "Giao diện tối",
   themeLight: "Giao diện sáng",
   hint: "Nhấn một lần rồi cứ nói tự nhiên. Bạn có thể ngắt lời bất cứ lúc nào.",
@@ -67,7 +65,6 @@ const en: Strings = {
   unmute: "Unmute microphone",
   captionsOn: "Show captions",
   captionsOff: "Hide captions",
-  language: "Language",
   themeDark: "Dark theme",
   themeLight: "Light theme",
   hint: "Press once, then just talk. Interrupt any time.",
@@ -92,29 +89,18 @@ const en: Strings = {
   },
 }
 
+/** Interface language only; the conversation itself uses the assistant's language. */
+export type Language = "vi" | "en"
+
 export const STRINGS: Record<Language, Strings> = { vi, en }
 
 /** Vietnamese first; English when the visitor's browser prefers it. */
 export function initialLanguage(): Language {
   const fromUrl = new URLSearchParams(location.search).get("lang")
   if (fromUrl === "vi" || fromUrl === "en") return fromUrl
-  try {
-    const saved = localStorage.getItem("assistant-character:lang")
-    if (saved === "vi" || saved === "en") return saved
-  } catch {
-    // Storage unavailable (private mode): fall through.
-  }
   const preferred = navigator.languages?.length ? navigator.languages : [navigator.language]
   const first = preferred.find((tag) => /^(vi|en)\b/i.test(tag))
   return first?.toLowerCase().startsWith("en") ? "en" : "vi"
-}
-
-export function saveLanguage(language: Language): void {
-  try {
-    localStorage.setItem("assistant-character:lang", language)
-  } catch {
-    // Not persisted; the choice still applies to this visit.
-  }
 }
 
 export type ThemeChoice = "light" | "dark" | "system"
