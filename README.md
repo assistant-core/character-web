@@ -8,6 +8,7 @@ English on par.
 
 It runs on the public [Voice API](https://docs.assistantcore.com/en/developers/voice-api)
 (`/v1/voice`) in `standard + auto` mode: server VAD, streaming ASR, LLM, and TTS.
+A native SwiftUI app with the same character lives in [`ios/`](ios/README.md).
 
 ## Run locally
 
@@ -68,8 +69,9 @@ browser                                   broker (server/)              Assistan
 ```
 
 - **Broker** (`server/`): mints session tokens with the server-held key. Same-origin
-  check, per-IP limits, an HttpOnly visitor cookie for `external_user_id`, CSP and
-  static files.
+  check for browsers (native clients send no `Origin` and get the same limits),
+  per-IP limits, an HttpOnly visitor cookie for `external_user_id`, CSP and static
+  files.
 - **Audio** (`src/audio/`): an AudioWorklet filters and resamples the mic to 16 kHz
   in 40 ms frames. Output plays on the AudioContext clock with an adaptive jitter
   lead.

@@ -69,12 +69,22 @@ server.listen(PORT, () => {
   console.log(`assistant-character ${DEV ? "dev" : "prod"} on http://localhost:${PORT} -> ${config.apiUrl.origin}`)
 })
 
+function sameHost(origin: string, host: string | string[]): boolean {
+  try {
+    return new URL(origin).host === host
+  } catch {
+    return false
+  }
+}
+
 async function handleSession(request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== "POST") return send(response, 405, { code: "METHOD_NOT_ALLOWED" })
-  // Only this page may mint sessions with our key.
+  // Other websites may not mint sessions with our key. Browsers always send
+  // Origin on a POST; the native app sends none and is held to the same rate
+  // limits (a missing Origin proves nothing a client couldn't forge anyway).
   const origin = request.headers.origin
   const host = request.headers["x-forwarded-host"] ?? request.headers.host
-  if (!origin || !host || new URL(origin).host !== host) return send(response, 403, { code: "FORBIDDEN_ORIGIN" })
+  if (origin !== undefined && (!host || !sameHost(origin, host))) return send(response, 403, { code: "FORBIDDEN_ORIGIN" })
 
   const ip = clientIp(request)
   if (!perMinute.allow(ip) || !perHour.allow(ip)) {
