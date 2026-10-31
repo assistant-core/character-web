@@ -1,4 +1,4 @@
-# Assistant Core Character
+# Mochi for the web
 
 A voice-first 3D character for the web. The visitor presses once and talks;
 Mochi, a small plush spirit with long ears and a sprout, listens, answers with a
@@ -8,7 +8,9 @@ English on par.
 
 It runs on the public [Voice API](https://docs.assistantcore.com/en/developers/voice-api)
 (`/v1/voice`) in `standard + auto` mode: server VAD, streaming ASR, LLM, and TTS.
-A native SwiftUI app with the same character lives in [`ios/`](ios/README.md).
+The native iOS app with the same character is
+[character-ios](https://github.com/assistant-core/character-ios); it uses this
+server as its broker.
 
 ## Run locally
 
@@ -48,11 +50,11 @@ The production server uses only Node built-ins, so the image ships `server/` and
 the built `dist/`:
 
 ```bash
-docker build -t assistant-character .
+docker build -t character-web .
 ```
 
 ```bash
-docker run -p 3040:3040 -e ASSISTANTCORE_API_URL=https://api.example.com -e ASSISTANTCORE_API_KEY=... assistant-character
+docker run -p 3040:3040 -e ASSISTANTCORE_API_URL=https://api.example.com -e ASSISTANTCORE_API_KEY=... character-web
 ```
 
 Without Docker: `npm ci && npm run build && npm start`. Add the public origin to

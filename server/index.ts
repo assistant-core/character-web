@@ -66,7 +66,7 @@ const server = createServer(async (request, response) => {
 })
 
 server.listen(PORT, () => {
-  console.log(`assistant-character ${DEV ? "dev" : "prod"} on http://localhost:${PORT} -> ${config.apiUrl.origin}`)
+  console.log(`character-web ${DEV ? "dev" : "prod"} on http://localhost:${PORT} -> ${config.apiUrl.origin}`)
 })
 
 function sameHost(origin: string, host: string | string[]): boolean {

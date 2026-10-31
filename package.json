@@ -1,9 +1,9 @@
 {
-  "name": "assistant-character",
+  "name": "character-web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Realtime voice-first 3D character on the Assistant Core developer voice API",
+  "description": "Voice-first 3D character on the Assistant Core Voice API",
   "scripts": {
     "dev": "node --env-file-if-exists=.env server/index.ts --dev",
     "build": "vite build",
