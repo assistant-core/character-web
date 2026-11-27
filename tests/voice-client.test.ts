@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { endError, refusalError } from "../src/app/conversation"
 import { VoiceClient, VoiceConnectError, type SocketLike } from "../src/voice/client"
 import type { ServerEvent } from "../src/voice/protocol"
 
@@ -102,5 +103,50 @@ describe("VoiceClient", () => {
     socket.close(1008)
     await expect(connected).rejects.toBeInstanceOf(VoiceConnectError)
     expect(closes).toEqual([1008])
+  })
+
+  it("reports the server's error code with a refusal", async () => {
+    const { socket, client } = setup()
+    const connected = client.connect(GRANT)
+    socket.open()
+    socket.receive({ type: "error", sequence: 1, error: { code: "RATE_LIMITED", message: "", retryable: true } })
+    socket.close(1008)
+    await expect(connected).rejects.toMatchObject({ code: 1008, errorCode: "RATE_LIMITED" })
+  })
+
+  it("reports the server's error code when a live session closes", async () => {
+    const { socket } = setup()
+    const codes: Array<string | undefined> = []
+    const live = new VoiceClient(
+      { onEvent: () => {}, onAudio: () => {}, onClose: (_code, _reason, errorCode) => codes.push(errorCode) },
+      () => socket,
+    )
+    const connected = live.connect(GRANT)
+    socket.open()
+    socket.receive({ type: "session.created", sequence: 1, session_id: "sess_1" })
+    await connected
+    socket.receive({ type: "error", sequence: 2, error: { code: "IDLE_TIMEOUT", message: "", retryable: false } })
+    socket.close(1008)
+    expect(codes).toEqual(["IDLE_TIMEOUT"])
+  })
+})
+
+describe("close reasons", () => {
+  it("tells a busy service from other refusals", () => {
+    expect(refusalError("RATE_LIMITED")).toBe("rate_limited")
+    expect(refusalError("INVALID_SESSION_TOKEN")).toBe("session_failed")
+    expect(refusalError(undefined)).toBe("session_failed")
+  })
+
+  it("treats normal ends and session limits as no error", () => {
+    expect(endError(1000)).toBeUndefined()
+    expect(endError(1008, "IDLE_TIMEOUT")).toBeUndefined()
+    expect(endError(1008, "SESSION_DURATION_EXCEEDED")).toBeUndefined()
+  })
+
+  it("reports a session the server cut off", () => {
+    expect(endError(1008, "EVENT_RATE_EXCEEDED")).toBe("connection_lost")
+    expect(endError(1008, "INSUFFICIENT_CREDITS")).toBe("session_failed")
+    expect(endError(1006)).toBe("connection_lost")
   })
 })

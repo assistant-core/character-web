@@ -4,8 +4,11 @@ export interface VoiceClientHandlers {
   onEvent(event: ServerEvent): void
   /** Output audio, PCM16 mono at the negotiated rate. */
   onAudio(pcm: Int16Array): void
-  /** The socket closed; ``code`` is the WebSocket close code. */
-  onClose(code: number, reason: string): void
+  /**
+   * The socket closed; ``code`` is the WebSocket close code and ``errorCode``
+   * the last ``error`` event's code, which says why the server closed it.
+   */
+  onClose(code: number, reason: string, errorCode?: string): void
 }
 
 /** Minimal socket surface, so tests can supply a fake. */
@@ -48,6 +51,7 @@ export class VoiceClient {
       this.socket = socket
       socket.binaryType = "arraybuffer"
       let created = false
+      let errorCode: string | undefined
       socket.onopen = () => {
         socket.send(
           JSON.stringify({
@@ -68,6 +72,8 @@ export class VoiceClient {
         } catch {
           return
         }
+        // The server sends an error event before it closes for a reason.
+        if (event.type === "error") errorCode = event.error?.code
         if (event.type === "session.created" && !created) {
           created = true
           this.send({ type: "input_audio.start" })
@@ -84,8 +90,8 @@ export class VoiceClient {
         this.stopPing()
         this.inputOpen = false
         this.socket = null
-        if (!created) reject(new VoiceConnectError(event.code, event.reason))
-        this.handlers.onClose(event.code, event.reason)
+        if (!created) reject(new VoiceConnectError(event.code, event.reason, errorCode))
+        this.handlers.onClose(event.code, event.reason, errorCode)
       }
     })
   }
@@ -135,6 +141,8 @@ export class VoiceConnectError extends Error {
   constructor(
     readonly code: number,
     readonly reason: string,
+    /** The server's error code, such as ``RATE_LIMITED``, when it sent one. */
+    readonly errorCode?: string,
   ) {
     super(`Voice connection closed (${code})`)
   }

@@ -65,7 +65,8 @@ export async function createVoiceSession(config: BrokerConfig, request: SessionR
     body: JSON.stringify({
       external_user_id: `character:${request.visitorId}`,
       mode: request.mode,
-      turn_detection: standard ? "auto" : "server_vad",
+      // The server hears where turns end, so the visitor never presses to talk.
+      turn_detection: "server_vad",
       max_session_seconds: SESSION_SECONDS,
       input_audio_format: { codec: "pcm_s16le", sample_rate_hz: 16000, channels: 1 },
       output_audio_format: { codec: "pcm_s16le", sample_rate_hz: 24000, channels: 1 },

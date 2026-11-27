@@ -83,7 +83,7 @@ export class Conversation {
     this.client = new VoiceClient({
       onEvent: (event) => this.handleEvent(event),
       onAudio: (pcm) => this.handleAudio(pcm),
-      onClose: (code) => this.handleClose(code),
+      onClose: (code, _reason, errorCode) => this.handleClose(code, errorCode),
     })
   }
 
@@ -114,7 +114,7 @@ export class Conversation {
       if (this.closing) return
       if (error instanceof CaptureError) this.fail(error.code)
       else if (error instanceof SessionError) this.fail(error.code)
-      else if (error instanceof VoiceConnectError) this.fail("session_failed")
+      else if (error instanceof VoiceConnectError) this.fail(refusalError(error.errorCode))
       else this.fail("server_error")
     }
   }
@@ -277,15 +277,11 @@ export class Conversation {
     this.endReply()
   }
 
-  private handleClose(code: number): void {
+  private handleClose(code: number, errorCode?: string): void {
     if (this.closing) return
     this.closing = true
     this.teardown()
-    // While live, 1000 is a normal end and 1008 a session limit (duration,
-    // idle); before that, any close means the session was refused.
-    const error =
-      this.status === "connecting" ? "session_failed" : code === 1000 || code === 1008 ? undefined : "connection_lost"
-    this.setStatus("ended", error)
+    this.setStatus("ended", this.status === "connecting" ? refusalError(errorCode) : endError(code, errorCode))
   }
 
   private fail(code: ConversationErrorCode): void {
@@ -317,6 +313,26 @@ class SessionError extends Error {
   constructor(readonly code: ConversationErrorCode) {
     super(code)
   }
+}
+
+/** Why the server refused to start the session. */
+export function refusalError(errorCode?: string): ConversationErrorCode {
+  // Every open connection of the shared API key is in use.
+  return errorCode === "RATE_LIMITED" ? "rate_limited" : "session_failed"
+}
+
+/**
+ * Why a live session ended, or nothing for a normal end: the client or server
+ * closed it (1000), or it reached its idle or duration limit (1008).
+ */
+export function endError(code: number, errorCode?: string): ConversationErrorCode | undefined {
+  if (code === 1000) return undefined
+  if (code === 1008 && (!errorCode || errorCode === "IDLE_TIMEOUT" || errorCode === "SESSION_DURATION_EXCEEDED")) {
+    return undefined
+  }
+  // Out of credits, or an event or byte rate limit after a network stall.
+  if (errorCode === "INSUFFICIENT_CREDITS") return "session_failed"
+  return "connection_lost"
 }
 
 function stripEmoji(text: string): string {

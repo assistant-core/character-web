@@ -7,7 +7,8 @@ any time. No push-to-talk. Vietnamese first,
 English on par.
 
 It runs on the public [Voice API](https://docs.assistantcore.com/en/developers/voice-api)
-(`/v1/voice`) in `standard + auto` mode: server VAD, streaming ASR, LLM, and TTS.
+(`/v1/voice`) in standard mode with `server_vad` turn detection: server VAD,
+streaming ASR, LLM, and TTS.
 The native iOS app with the same character is
 [character-ios](https://github.com/assistant-core/character-ios); it uses this
 server as its broker.
@@ -38,7 +39,7 @@ the speech-to-speech provider (no emotion events there).
 
 | Variable | Meaning |
 | :--- | :--- |
-| `ASSISTANTCORE_API_URL` | API base URL. Must be `https` in production. |
+| `ASSISTANTCORE_API_URL` | Public API base URL, the same one browsers reach: the voice socket opens on its host, and the page's CSP allows only that host. Must be `https` in production. |
 | `ASSISTANTCORE_API_KEY` | Developer key with `voice:connect`. Stays on the server. |
 | `PORT` | Listen port, default `3040`. |
 | `TRUST_PROXY` | `1` behind a proxy that appends `X-Forwarded-For`. |
