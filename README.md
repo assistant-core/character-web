@@ -109,3 +109,7 @@ npm run typecheck
 ```bash
 npm test
 ```
+
+## License
+
+[MIT](LICENSE)
