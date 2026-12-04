@@ -13,6 +13,12 @@ The native iOS app with the same character is
 [character-ios](https://github.com/assistant-core/character-ios); it uses this
 server as its broker.
 
+## Demo
+
+[![Mochi on the web: watch the demo on YouTube](docs/demo.jpg)](https://youtu.be/EcSFVd88MyY)
+
+The conversation is in Vietnamese. The same character on iPhone: [YouTube Short](https://youtube.com/shorts/3l6oxL4hhp8).
+
 ## Run locally
 
 Requires Node 24 or newer and a running Assistant Core API.
