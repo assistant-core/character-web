@@ -1,6 +1,16 @@
 node_modules
 dist
 .env
+.env.*
+!.env.example
 public/dev-fixtures
 .claude
 .DS_Store
+
+# Build and test output, logs.
+*.tsbuildinfo
+coverage/
+.vite/
+vite.config.*.timestamp-*
+*.log
+npm-debug.log*
